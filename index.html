@@ -1,197 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>sixthkind _supermassive</title>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    
-    <link rel="stylesheet" href="/style.css">
-    <style>
-      body {
-        margin: 0;
-        overflow-x: hidden;
-        color: white;
-        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif;
-      }
-
-      @font-face {
-        font-family: 'Century Gothic';
-        src: url('/assets/CenturyGothic.ttf') format('truetype');
-        font-weight: normal;
-        font-style: normal;
-      }
-      
-      #canvas-container {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100vh;
-        z-index: 1;
-      }
-      
-      .content {
-        position: fixed;
-        top: 0;
-        right: 0;
-        z-index: 2;
-        padding: 2rem;
-        max-width: 400px;
-      }
-
-      .title {
-        color: #fff;
-        text-shadow: 0 2px 24px rgba(155, 125, 204, 0.8);
-      }
-
-      .link {
-        text-align: right;
-        color: #fff;
-        text-shadow: 0 2px 24px rgba(155, 125, 204, 0.8);
-        text-decoration: none;
-        margin-top: -20px;
-        transition: text-shadow 0.3s ease;
-      }
-
-      .links {
-        background-color: rgba(0, 0, 0, 0.4);
-        padding: 1rem;
-        border-radius: 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        width: fit-content;
-        margin-left: auto;
-      }
-
-      .smalltitle {
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: #ccc;
-        text-transform: uppercase;
-        text-align: center;
-      }
-
-      .nexus:hover {
-        color: rgb(206, 179, 255) !important;
-      }
-
-      .atlas:hover {
-        color: rgb(255, 240, 179) !important;
-      }
-
-      .hum6le:hover {
-        color: rgb(179, 255, 250) !important;
-      }
-
-      .axiom:hover {
-        color: rgb(251, 179, 255) !important;
-      }
-
-      .tansy:hover {
-        color: rgb(255, 207, 179) !important;
-      }
-
-      .anonacy:hover {
-        color: rgb(202, 179, 255) !important;
-      }
-
-      .anonacyv2:hover {
-        color: rgb(179, 203, 255) !important;
-      }
-
-      .launchpad:hover {
-        color: rgb(179, 255, 232) !important;
-      }
-
-      .supermassive:hover {
-        color: rgb(255, 179, 179) !important;
-      }      
-
-      .lexicon:hover {
-        color: rgb(255, 214, 179) !important;
-      }
-
-      .github:hover {
-        color: rgb(179, 231, 255) !important;
-      }
-
-      .monospace {
-        font-family: "Monaco", monospace;
-      }
-
-      section {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-      }
-
-      h1 {
-        font-size: 3rem;
-        margin: 0;
-      }
-    </style>
-  </head>  
+    <meta name="description" content="sixthkind: current work, projects and experiments, orbiting a ray-traced black hole." />
+    <meta name="theme-color" content="#000000" />
+    <meta property="og:title" content="sixthkind _supermassive" />
+    <meta property="og:description" content="Current work, projects and experiments, orbiting a ray-traced black hole." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/assets/CenturyGothic.woff2" as="font" type="font/woff2" crossorigin />
+    <style>html,body{background:#000;color:#f4f1fb}</style>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
   <body>
-    <div id="canvas-container"></div>
+    <canvas id="bh" aria-hidden="true"></canvas>
+    <div class="poster" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
 
-    <div class="content">
-      <section>
-        <div style="display: flex; align-items: center; gap: 1rem;">
-          <img src="/assets/logo_white.png" alt="sixthkind logo" style="height: 50px; margin-right: -10px;">
-          <img src="/assets/icon.png" alt="sixthkind icon" style="width: 80px; height: 80px; transform: rotate(-180deg);">
+    <a class="skip" href="#projects">Skip to projects</a>
+
+    <main>
+      <header class="section hero" data-cam="hero" id="top">
+        <div class="hero-inner">
+          <div class="brand reveal">
+            <img class="brand-logo" src="/assets/logo_white.webp" alt="sixthkind" width="1080" height="256" />
+            <img class="brand-icon" src="/assets/icon.webp" alt="" width="256" height="256" />
+          </div>
         </div>
-        <div class="links">
-          <p class="smalltitle">
-            POSTS
-          </p>
-          <a class="link nexus" href="https://nexus.sixthkind.com" target="_blank">
-            _nexus
-          </a>
-          <a class="link atlas" href="https://hew.me" target="_blank" style="margin-top: -6px;">
-            _hew.me
-          </a>
-          <!-- <a class="link hum6le" href="https://hum6le.sixthkind.com" target="_blank" style="margin-top: -6px;">
-            _hum6le
-          </a> -->
-          <p class="smalltitle">
-            PROJECTS
-          </p>
-          <a class="link axiom" href="https://axiom.sixthkind.com" target="_blank">
-            _axiom
-          </a>
-          <a class="link tansy" href="https://tansy.app" target="_blank" style="margin-top: -6px;"  >
-            _tansy
-          </a>
-          <a class="link anonacy" href="https://anonacy.com" target="_blank" style="margin-top: -6px;"  >
-            _anonacy
-          </a>
-          <a class="link anonacyv2" href="https://github.com/anonacy/app" target="_blank" style="margin-top: -6px;"  >
-            _anonacy.v2
-          </a>
-          <a class="link launchpad" href="https://launchpad.sixthkind.com" target="_blank" style="margin-top: -6px;"  >
-            _launchpad
-          </a>
-          <a class="link supermassive" href="https://github.com/sixthkind/supermassive" target="_blank" style="margin-top: -6px;"  >
-            _supermassive
-          </a>
-          <a class="link lexicon" href="https://github.com/sixthkind/lexicon" target="_blank" style="margin-top: -6px;"  >
-            _lexicon
-          </a>
-          <a class="link github" href="https://github.com/sixthkind" target="_blank" style="margin-top: -6px;"  >
-            _github
-          </a>
+        <a class="scroll-cue" href="#current" aria-label="Scroll to current work"><span></span></a>
+      </header>
+
+      <section class="section current align-left" data-cam="current" id="current" aria-labelledby="current-title">
+        <div class="panel reveal">
+          <p class="eyebrow">01 · now</p>
+          <h2 id="current-title">Current</h2>
+          <ul class="cards">
+            <!--links:current-->
+          </ul>
         </div>
       </section>
 
-    </div>
-    
-    <script type="x-shader/x-vertex" id="vertexShader">  
-      void main()	{
-        gl_Position = vec4( position, 1.0 );
-      }
-    </script>
-    <script type="module" src="./src/main.js" defer></script>
+      <section class="section projects align-left" data-cam="projects" id="projects" aria-labelledby="projects-title">
+        <div class="panel panel-wide reveal">
+          <p class="eyebrow">02 · building</p>
+          <h2 id="projects-title">Projects</h2>
+          <ul class="cards cards-grid">
+            <!--links:projects-->
+          </ul>
+        </div>
+      </section>
+
+      <footer class="section outro" data-cam="outro" aria-label="Elsewhere">
+        <div class="outro-inner reveal">
+          <img class="outro-icon" src="/assets/icon.webp" alt="" width="256" height="256" />
+          <ul class="cards cards-inline">
+            <!--links:elsewhere-->
+          </ul>
+          <div class="credits">
+            <p class="byline">© sixthkind by <a href="https://hew.me" target="_blank" rel="noopener">hew.me</a></p>
+            <p class="fine">
+              black hole ray tracer after
+              <a href="https://github.com/vlwkaos/threejs-blackhole" target="_blank" rel="noopener">vlwkaos/threejs-blackhole</a>
+            </p>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <noscript><style>.reveal { opacity: 1 !important; transform: none !important; } .poster { opacity: 1 !important; }</style></noscript>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
