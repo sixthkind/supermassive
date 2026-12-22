@@ -1,11 +1,13 @@
 import { createRenderer, createPipeline, createUniforms, loadTextures } from './graphics/render';
 import { createScrollRig } from './camera/scrollRig';
+import { createPager } from './pager';
 
 const root = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const debug = new URLSearchParams(location.search).has('debug');
 
 setupReveal();
+createPager({ reducedMotion });
 
 const canvas = document.getElementById('bh');
 const renderer = createRenderer(canvas);
@@ -20,7 +22,10 @@ if (!renderer) {
 
 async function start(renderer) {
   const uniforms = createUniforms();
-  const pipeline = createPipeline(renderer, uniforms, 'medium');
+  // Phones/tablets: start cheap and let the governor work upward. Their GPUs are far slower and
+  // the opening close-up is the heaviest view (rays near the hole take the most steps).
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const pipeline = createPipeline(renderer, uniforms, touch ? 'low' : 'medium');
   const { composer, bloomPass } = pipeline;
   const rig = createScrollRig({ reducedMotion });
   let dirty = true;
@@ -28,14 +33,14 @@ async function start(renderer) {
   let contextLost = false;
   let debugApi = null;
 
-  const MAX_DPR = 1.5;
+  const MAX_DPR = touch ? 1.25 : 1.5;
   const settings = {
-    quality: 'medium',
-    scale: initialScale(), // render scale on top of the (capped) device pixel ratio
+    quality: touch ? 'low' : 'medium',
+    scale: touch ? Math.min(0.75, initialScale()) : initialScale(), // on top of the capped DPR
     adaptive: true,
     bloom: true,
   };
-  const governor = createGovernor(settings, () => {
+  const governor = createGovernor(settings, { warmupFrames: touch ? 30 : 75 }, () => {
     requestResize();
     if (debug) debugApi?.refresh();
   }, (q) => pipeline.setQuality((settings.quality = q)));
@@ -171,7 +176,7 @@ async function start(renderer) {
  * slow for a while -> scale down; comfortably at the display rate for longer -> try scaling up,
  * and remember a ceiling if that attempt immediately proves too slow.
  */
-function createGovernor(settings, onScale, onQuality) {
+function createGovernor(settings, { warmupFrames }, onScale, onQuality) {
   const MIN = 0.4;
   const MAX = 1.0;
   let samples = [];
@@ -180,8 +185,11 @@ function createGovernor(settings, onScale, onQuality) {
   let refresh = 1000 / 60;
   // ignore the first frames after start / tab return: shader compiles, texture uploads
   // and page load make them slow, and reacting to that causes needless resolution changes
-  const WARMUP_FRAMES = 75;
+  const WARMUP_FRAMES = warmupFrames;
   let warmup = WARMUP_FRAMES;
+  // set once the governor has had to drop quality: never raise it again after that
+  let qualityLocked = false;
+  let justUpgraded = false; // quality was just raised: if it's too slow, undo that first
 
   function reset(rewarm = false) {
     samples = [];
@@ -196,28 +204,43 @@ function createGovernor(settings, onScale, onQuality) {
     samples.push(dtMs);
     if (samples.length < 45) return;
     const sorted = [...samples].sort((a, b) => a - b);
-    // the fastest frames approximate the display refresh interval
-    refresh = Math.max(6.5, sorted[Math.floor(sorted.length * 0.1)]);
+    // the fastest frames approximate the display refresh interval. Cap it at ~55 Hz: when every
+    // frame is slow (a GPU that can't keep up), the fastest frames are slow too and would
+    // otherwise be mistaken for the display rate, hiding the problem entirely.
+    refresh = Math.min(1000 / 55, Math.max(6.5, sorted[Math.floor(sorted.length * 0.1)]));
     const median = sorted[Math.floor(sorted.length / 2)];
 
     if (median > Math.max(refresh * 1.4, 1000 / 50)) {
-      if (settings.scale > MIN) {
+      if (justUpgraded) {
+        justUpgraded = false;
+        onQuality('low');
+        reset(true);
+      } else if (settings.scale > MIN) {
         if (lastMove === 1) ceiling = settings.scale * 0.95;
         settings.scale = Math.max(MIN, settings.scale * 0.85);
         lastMove = -1;
         reset();
         onScale();
       } else if (settings.quality !== 'low') {
+        qualityLocked = true;
         onQuality('low');
         reset();
       }
-    } else if (samples.length >= 150) {
+    } else if (samples.length >= 100) {
       if (median < refresh * 1.12 && settings.scale < ceiling) {
-        settings.scale = Math.min(ceiling, settings.scale * 1.1);
+        settings.scale = Math.min(ceiling, settings.scale * 1.15);
         lastMove = 1;
         reset();
         onScale();
+      } else if (median < refresh * 1.12 && settings.quality === 'low' && !qualityLocked && settings.scale >= ceiling) {
+        // headroom at full scale while on low quality (devices that start low): step up once.
+        // If that proves too slow, the next slow reading reverts it (see justUpgraded).
+        qualityLocked = true;
+        justUpgraded = true;
+        onQuality('medium');
+        reset(true);
       } else {
+        justUpgraded = false; // the upgrade held up
         samples = samples.slice(-60);
       }
     }

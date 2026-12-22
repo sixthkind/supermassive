@@ -32,6 +32,9 @@ export const POSES = {
 
 const FIELDS = ['r', 'elev', 'orbit', 'sx', 'sy', 'syP', 'ax', 'ay', 'roll', 'fov', 'bloom', 'spin'];
 const DEG = Math.PI / 180;
+// share of the angular aim offset (ax) kept on portrait screens: enough to show the shadow's
+// curved edge and the disk sweeping up (like desktop) without pushing the hole off-screen
+const PORTRAIT_AIM = 0.5;
 const INTRO_SECONDS = 12; // the original drifted out at 0.2 units/s: 6.2 -> 8.6 in 12 s
 
 const smoothstep = (t) => t * t * (3 - 2 * t);
@@ -148,7 +151,7 @@ export function createScrollRig({ reducedMotion }) {
     uniforms.fov.value = (2 * Math.atan(tanHalf)) / DEG;
     const sx = (portrait ? pose.sx * 0.1 : pose.sx) + pointer.sx * 0.04;
     const sy = (portrait ? pose.syP : pose.sy) + pointer.sy * 0.03;
-    const yaw = Math.atan(sx * aspect * tanHalf) + (portrait ? pose.ax * 0.1 : pose.ax) * DEG;
+    const yaw = Math.atan(sx * aspect * tanHalf) + (portrait ? pose.ax * PORTRAIT_AIM : pose.ax) * DEG;
     const pitch = Math.atan(sy * tanHalf) + pose.ay * DEG;
 
     // yaw about U0: F = cos(a) F0 - sin(a) R0, R = sin(a) F0 + cos(a) R0
