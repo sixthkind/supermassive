@@ -1,12 +1,12 @@
-//#define STEP 0.04
-//#define NSTEPS 700
+// STEP (base step length) and NSTEPS (iteration cap) are injected by render.js.
+// The step grows with distance from the hole, so far-away cameras still reach it.
+#define ESCAPE_R 14.0
 #define PI 3.141592653589793238462643383279
 #define DEG_TO_RAD (PI/180.0)
 #define ROT_Y(a) mat3(1, 0, 0, 0, cos(a), sin(a), 0, -sin(a), cos(a))
 #define ROT_Z(a) mat3(cos(a), -sin(a), 0, sin(a), cos(a), 0, 0, 0, 1)
 
 
-uniform float time;
 uniform vec2 resolution;
 
 uniform vec3 cam_pos;
@@ -22,7 +22,7 @@ uniform bool accretion_disk;
 uniform bool use_disk_texture;
 const float DISK_IN = 1.9;
 const float DISK_WIDTH = 4.2;
-uniform float disk_rotation_speed;
+uniform float disk_phase; // accumulated in JS so speed changes never jump
 const float SATURATION_DIV = 3.5;
 
 uniform bool doppler_shift;
@@ -157,25 +157,23 @@ void main()	{
   
   float distance = length(point);
 
-  // Leapfrog geodesic
-  for (int i=0; i<NSTEPS;i++){ 
+  // Leapfrog geodesic, adaptive step
+  for (int i=0; i<NSTEPS;i++){
     oldpoint = point; // remember previous point for finding intersection
-    point += velocity * STEP;
-    vec3 accel = -1.5 * h2 * point / pow(dot(point,point),2.5);
-    velocity += accel * STEP;    
-    
-    // distance from origin
-    distance = length(point);
-    if ( distance < 0.0) break;
-    
-    bool horizon_mask = distance < 1.0 && length(oldpoint) > 1.0;// intersecting eventhorizon
-    // does it enter event horizon?
-    if (horizon_mask) {
-      vec4 black = vec4(0.0,0.0,0.0,1.0);
-      color += black;
-      break;
-    }
-    
+    float dt = STEP * max(1.0, distance * 0.35);
+    point += velocity * dt;
+    float r2 = dot(point,point);
+    vec3 accel = -1.5 * h2 * point / (r2 * r2 * sqrt(r2));
+    velocity += accel * dt;
+
+    distance = sqrt(r2);
+
+    // fell through the event horizon
+    if (distance < 1.0) break;
+
+    // escaped: beyond the disk and heading outward, nothing more can happen
+    if (distance > ESCAPE_R && dot(point, velocity) > 0.0) break;
+
     // intersect accretion disk
     if (accretion_disk){
       if (oldpoint.y * point.y < 0.0){
@@ -187,7 +185,7 @@ void main()	{
           float phi = atan(intersection.x, intersection.z);
           
           vec3 disk_velocity = vec3(-intersection.x, 0.0, intersection.z)/sqrt(2.0*(r-1.0))/(r*r); 
-          phi -= time * disk_rotation_speed;
+          phi -= disk_phase;
           phi = mod(phi , PI*2.0);
           float disk_gamma = 1.0/sqrt(1.0-dot(disk_velocity, disk_velocity));
           float disk_doppler_factor = disk_gamma*(1.0+dot(ray_dir/distance, disk_velocity)); // from source 

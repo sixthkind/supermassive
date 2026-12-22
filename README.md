@@ -1,8 +1,30 @@
 ## sixthkind supermassive
 
-Sixthkind supermassive is a custom tweak on the [three-js-blackhole](https://github.com/vlwkaos/threejs-blackhole) project by [@vlwkaos](https://github.com/vlwkaos)  
-It adds custom textures, smoothing, and an enhanced camera and site overlay.  
-I use it for the main lander site at [sixthkind.com](https://sixthkind.com)
+The sixthkind landing page: a scroll-driven tour around a real-time, ray-traced black hole.
+Based on [three-js-blackhole](https://github.com/vlwkaos/threejs-blackhole) by [@vlwkaos](https://github.com/vlwkaos) (original README below).
+
+### Develop
+
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # static site in dist/
+npm run preview   # serve dist/ locally
+```
+
+Add `?debug` to the URL for an FPS meter and a control panel. It lets you change quality, effects and bloom, scrub the scroll camera with `k`, edit each camera pose live, log the poses as JSON and save a screenshot. The panel is a separate chunk that normal visits never download.
+
+### Editing
+
+- **Links**: edit `src/content/links.js`. They are rendered into `index.html` at build time (`vite.config.js`), so the page ships plain HTML links. Set `hidden: true` to hide one.
+- **Camera choreography**: `POSES` in `src/camera/scrollRig.js`. Each `<section data-cam="name">` in `index.html` gets the pose of that name, reached when the section is centred on screen.
+- **Fallback image**: `public/poster.webp` is shown when WebGL is unavailable. `public/og.jpg` is the social preview image. Both were captured from the live render.
+
+### How it stays fast
+
+- The ray tracer stops a ray once it is outside the disk and heading outward. Its step length grows with distance from the hole, so most pixels finish in a few dozen steps instead of all of them.
+- Device pixel ratio is capped at 1.5. An adaptive governor lowers the render scale (down to 0.4×, then drops to low quality) when frames run long, and raises it again when there is headroom.
+- Rendering pauses when the tab is hidden. With `prefers-reduced-motion` the scene is static and redraws only on scroll or resize.
 
 ---
 
